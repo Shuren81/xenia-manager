@@ -35,7 +35,7 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
   - 5c scorciatoie Steam: `FindSteamInstallPath` cerca `~/.steam/root`, `~/.steam/steam`, `~/.local/share/Steam`, Flatpak (la prima con `config/loginusers.vdf`). Steam dell'utente è in `/opt/steam-dati/debian-installation`. Steam viene chiuso forzatamente e riaperto (come upstream).
   - Cache database: `DatabaseHttpClient.DefaultCacheDirectory` impostato all'avvio di entrambe le app a `AppPaths.DatabaseCacheDirectory` (dentro l'AppImage è read-only).
   - 5d self-update: su Linux `ReleaseService` legge `api.github.com/repos/Shuren81/xenia-manager/releases/latest` (asset `xenia_manager_linux.AppImage`, un solo canale); versione = InformationalVersion data-commit; l'update sostituisce `$APPIMAGE` con rename atomico e chiede conferma prima di riavviare. Senza `$APPIMAGE` (tar.gz) dà errore e va aggiornato a mano.
-- Release pubblicata: `2026-12-18-721b159` (la prima, `f593903`, è stata cancellata: aveva i pulsanti bloccati nella domanda di riavvio, tag compreso). Il tag della release deve essere uguale al `VERSION` usato da `build.sh` (default `data-commit7`), altrimenti il self-update vede sempre un aggiornamento.
+- Release pubblicata: `2026-12-19-1b2ac80` (prima `2026-12-18-721b159`) (la prima, `f593903`, è stata cancellata: aveva i pulsanti bloccati nella domanda di riavvio, tag compreso). Il tag della release deve essere uguale al `VERSION` usato da `build.sh` (default `data-commit7`), altrimenti il self-update vede sempre un aggiornamento.
 
 1. Prossimo: 5e Xenia Edge (non è in version.json: API GitHub di xenia-edge, asset `xenia_edge_linux.AppImage`).
 
