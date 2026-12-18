@@ -165,7 +165,7 @@ public sealed class ReleaseService : IReleaseService
         // Return the requested build type based on the enum value
         CachedBuild? result = await (type switch
         {
-            ReleaseType.XeniaCanary => Task.FromResult(_current?.XeniaCanary),
+            ReleaseType.XeniaCanary => Task.FromResult(OperatingSystem.IsLinux() ? ToLinuxCanary(_current?.XeniaCanary) : _current?.XeniaCanary),
             ReleaseType.NetplayStable => Task.FromResult(_current?.NetplayStable),
             ReleaseType.NetplayNightly => Task.FromResult(_current?.NetplayNightly),
             ReleaseType.MousehookStandard => Task.FromResult(_current?.MousehookStandard),
@@ -176,6 +176,13 @@ public sealed class ReleaseService : IReleaseService
         Logger.Debug<ReleaseService>($"Retrieved build info for {type}: {(result != null ? result.TagName : "null")}");
         return result;
     }
+
+    /// <summary>
+    /// The version manifest only lists the Windows archive; the same Canary release also ships a Linux AppImage.
+    /// </summary>
+    // shortcut: assumes the release keeps publishing xenia_canary_linux.AppImage next to xenia_canary_windows.7z, query the GitHub release assets if that changes
+    internal static CachedBuild? ToLinuxCanary(CachedBuild? build) =>
+        build == null ? null : build with { Url = build.Url.Replace("xenia_canary_windows.7z", "xenia_canary_linux.AppImage") };
 
     /// <summary>
     /// Gets cached build information for a specific Xenia Manager release type

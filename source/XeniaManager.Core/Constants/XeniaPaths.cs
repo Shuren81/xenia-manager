@@ -163,7 +163,8 @@ public sealed class XeniaPaths
     /// <summary>
     /// Represents the paths for the Xenia Canary variant.
     /// </summary>
-    public static readonly XeniaPaths Canary = new XeniaPaths("Xenia Canary", "xenia_canary.exe", "xenia-canary.config.toml");
+    public static readonly XeniaPaths Canary = new XeniaPaths("Xenia Canary",
+        OperatingSystem.IsLinux() ? "xenia_canary_linux.AppImage" : "xenia_canary.exe", "xenia-canary.config.toml");
 
     /// <summary>
     /// Represents the paths for the Xenia Mousehook variant.

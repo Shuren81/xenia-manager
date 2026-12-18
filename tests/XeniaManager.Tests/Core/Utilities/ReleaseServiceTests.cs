@@ -355,4 +355,15 @@ public class ReleaseServiceTests
             Assert.Ignore($"Test skipped because manifest API is unavailable: {ex.Message}");
         }
     }
+
+    [Test]
+    public void ToLinuxCanary_SwapsWindowsArchiveForAppImage()
+    {
+        CachedBuild windows = new CachedBuild("912a647", DateTime.UnixEpoch,
+            "https://github.com/xenia-canary/xenia-canary/releases/download/912a647/xenia_canary_windows.7z");
+
+        Assert.That(ReleaseService.ToLinuxCanary(windows)!.Url,
+            Is.EqualTo("https://github.com/xenia-canary/xenia-canary/releases/download/912a647/xenia_canary_linux.AppImage"));
+        Assert.That(ReleaseService.ToLinuxCanary(null), Is.Null);
+    }
 }

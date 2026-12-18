@@ -48,7 +48,8 @@ public class ProcessUtilities
         try
         {
             XeniaVersionInfo versionInfo = XeniaVersionInfo.GetXeniaVersionInfo(version);
-            return Path.GetFileNameWithoutExtension(versionInfo.ExecutableName);
+            // Linux: the AppImage's FUSE process keeps the full file name (".AppImage" included) while Xenia runs
+            return OperatingSystem.IsLinux() ? versionInfo.ExecutableName : Path.GetFileNameWithoutExtension(versionInfo.ExecutableName);
         }
         catch (NotSupportedException)
         {

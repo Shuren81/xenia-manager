@@ -98,8 +98,8 @@
                             </StackPanel>
                         </cards:CustomCard>
 
-                        <!-- Xenia Netplay -->
-                        <cards:CustomCard>
+                        <!-- Xenia Netplay (no Linux build) -->
+                        <cards:CustomCard IsVisible="{OnPlatform True, Linux=False}">
                             <StackPanel Spacing="12">
                                 <!-- Header -->
                                 <cards:CardHeader Title="{DynamicResource ManagePage.Emulator.Manage.Netplay.Title}"
@@ -173,8 +173,8 @@
                             </StackPanel>
                         </cards:CustomCard>
 
-                        <!-- Xenia Mousehook -->
-                        <cards:CustomCard>
+                        <!-- Xenia Mousehook (no Linux build) -->
+                        <cards:CustomCard IsVisible="{OnPlatform True, Linux=False}">
                             <StackPanel Spacing="12">
                                 <!-- Header -->
                                 <cards:CardHeader Title="{DynamicResource ManagePage.Emulator.Manage.Mousehook.Title}"

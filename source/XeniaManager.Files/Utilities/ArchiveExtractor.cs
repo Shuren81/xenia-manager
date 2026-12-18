@@ -113,6 +113,12 @@ public class ArchiveExtractor
     public static async Task ExtractArchiveAsync(string archivePath, string outputPath, string[]? filesToExtract = null,
         CancellationToken cancellationToken = default)
     {
+        if (!OperatingSystem.IsWindows() && GetNormalizedExtension(archivePath) == ".appimage")
+        {
+            InstallAppImage(archivePath, outputPath);
+            return;
+        }
+
         ValidateInputs(archivePath, outputPath);
         string formatName = GetFormatName(archivePath);
 
@@ -200,6 +206,27 @@ public class ArchiveExtractor
             Logger.Error<ArchiveExtractor>($"Unexpected error when extracting {formatName} {archivePath}: {ex.Message}");
             throw;
         }
+    }
+
+    /// <summary>
+    /// An AppImage is not an archive: copy it into the output directory and make it executable.
+    /// Written to a temp file and renamed, so a running copy keeps its old file intact during an update.
+    /// </summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static void InstallAppImage(string appImagePath, string outputPath)
+    {
+        if (string.IsNullOrWhiteSpace(outputPath))
+        {
+            throw new ArgumentException("Output path cannot be null or empty.", nameof(outputPath));
+        }
+
+        Directory.CreateDirectory(outputPath);
+        string destination = Path.Combine(outputPath, Path.GetFileName(appImagePath));
+        string temporary = destination + ".tmp";
+        File.Copy(appImagePath, temporary, true);
+        File.SetUnixFileMode(temporary, File.GetUnixFileMode(temporary) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+        File.Move(temporary, destination, true);
+        Logger.Info<ArchiveExtractor>($"Installed AppImage {appImagePath} to {destination}");
     }
 
     /// <summary>

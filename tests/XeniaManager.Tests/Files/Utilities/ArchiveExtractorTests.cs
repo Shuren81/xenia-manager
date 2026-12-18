@@ -366,4 +366,23 @@ public class ArchiveExtractorTests
         Assert.Throws<IOException>(() =>
             ArchiveExtractor.GetSafeEntryOutputPath(outputDir, sibling));
     }
+
+    [Test, Platform("Linux")]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task ExtractArchiveAsync_AppImage_CopiedAsExecutable()
+    {
+        Directory.CreateDirectory(_testOutputPath);
+        string source = Path.Combine(_testOutputPath, "xenia_canary_linux.AppImage");
+        await File.WriteAllTextAsync(source, "new");
+        string emulatorDir = Path.Combine(_testOutputPath, "Emulator");
+        Directory.CreateDirectory(emulatorDir);
+        await File.WriteAllTextAsync(Path.Combine(emulatorDir, "xenia_canary_linux.AppImage"), "old");
+
+        await ArchiveExtractor.ExtractArchiveAsync(source, emulatorDir);
+
+        string installed = Path.Combine(emulatorDir, "xenia_canary_linux.AppImage");
+        Assert.That(await File.ReadAllTextAsync(installed), Is.EqualTo("new"));
+        Assert.That(File.GetUnixFileMode(installed).HasFlag(UnixFileMode.UserExecute), Is.True);
+        Assert.That(Directory.GetFiles(emulatorDir), Has.Length.EqualTo(1), "no leftover temp file");
+    }
 }
