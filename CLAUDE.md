@@ -1,0 +1,100 @@
+# Xenia Manager – port nativo per Linux
+
+Fork di [xenia-manager/xenia-manager](https://github.com/xenia-manager/xenia-manager) (C#, GPL-3.0) per farlo girare **nativamente su Linux**, gestendo le build Linux native di Xenia (AppImage Vulkan) invece di passare per Wine/Proton.
+
+Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codice sia scritto con l'AI non è un problema.
+
+## Stato attuale (2026-12-18)
+
+- Fase 0 fatta: fork `Shuren81/xenia-manager` clonato in questa cartella, remote `upstream`, branch di lavoro `linux-native` (da `2462a2b`, v5.0.1). `main` resta allineato a upstream.
+- .NET SDK 10.0.405 in `~/.dotnet` (non nel PATH): `export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH`.
+- `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1125 ok, 5 falliti, tutti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux.
+- L'app parte su Linux fino al dialogo di benvenuto senza eccezioni.
+- Fase 1 fatta (non committata): su Linux `AppPathResolver.ResolveBaseDirectory` restituisce `~/.local/share/XeniaManager` (`$XDG_DATA_HOME`). `BaseDirectory()` quindi è la cartella **dati**, non quella dell'eseguibile: chi cerca file accanto all'exe deve usare `Path.GetDirectoryName(Environment.ProcessPath)` (già fatto in `NavigationService.ResolveBigScreenPath`; da fare in `ShortcutManager` ~302 startDir e `AppPaths.ManagerExecutable`, che su Linux con AppImage deve essere `$APPIMAGE`).
+- I test usano `tests/XeniaManager.Tests/TestEnvironment.cs` (ModuleInitializer) per tenere i dati accanto ai binari di test, mai nel vero `~/.local/share/XeniaManager`.
+- Lanciare l'app con l'apphost `source/XeniaManager/bin/Debug/net10.0/XeniaManager` (serve `DOTNET_ROOT=~/.dotnet`).
+- **Xenia Canary AppImage (912a647) verificato:** con `portable.txt` accanto all'AppImage usa come storage root la cartella dell'AppImage (config `xenia-canary.config.toml`, `content/`, `cache*/`, `xenia.log` lì). Nessun flag necessario: il layout portable di upstream va bene. Gira senza problemi FUSE su Mint. Effetto collaterale: crea `xenia_canary-window.desktop` e un'icona in `$XDG_DATA_HOME/applications` e `icons`. Ignora SIGTERM (`timeout` non basta: chiuderlo con SIGKILL nei test).
+- L'utente ha già un `~/.local/share/Xenia` (Xenia nativo usato a novembre 2026): non toccarlo.
+
+### Decisioni prese
+- Distribuzione: **AppImage + tar.gz** (stesso output di `dotnet publish -r linux-x64 --self-contained`). Niente `.deb`: impedirebbe il self-update senza root/repo apt.
+- Dati del manager su Linux in **`~/.local/share/XeniaManager`** (unico punto: `AppPathResolver.ResolveBaseDirectory`), mai accanto all'eseguibile (nell'AppImage è un mount read-only).
+
+### Prossimi passi (piano a fasi)
+1. Fase 2: Canary Linux (URL `version.json` con `_windows.7z`→`_linux.AppImage`, niente estrazione, `File.SetUnixFileMode`), nomi eseguibili per OS, Wine/admin check saltati, Netplay/Mousehook nascosti.
+2. Fase 3: UI (solo Vulkan, `notepad`→`UseShellExecute`). Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
+
+## Posizione del maintainer upstream
+
+- Issue #598 (set 2026) chiusa *NOT_PLANNED*: il supporto Linux è "strictly through Proton/Wine" perché Xenia Manager si concentra sulle build Windows di Xenia.
+- #429 simile; #299 (lug 2025): "Eventually yes, but right now Windows is the priority".
+- Progetto molto attivo → il fork deve restare facile da riallineare. **Regola di design:** concentrare le differenze Linux in pochi punti (un servizio/astrazione di piattaforma, `OperatingSystem.IsLinux()` in punti isolati), non modifiche sparse. Così si fa `git merge upstream/main` senza dolore e, se il maintainer cambia idea, si propone come PR.
+
+## Architettura upstream
+
+Soluzione `Xenia Manager.sln`, tutti i progetti `net10.0` (nessun `-windows`), `Directory.Build.props` in radice:
+
+- `source/XeniaManager` – app desktop (Avalonia 12.1.1 + FluentAvaloniaUI, MVVM, `ViewModels/Pages/...`)
+- `source/XeniaManager.BigScreen` – modalità TV/controller
+- `source/XeniaManager.Core` – logica: `Installation/` (XeniaService, ManagerService, InstallationHelper), `Manage/` (GameManager, ShortcutManager), `Constants/` (XeniaPaths, AppPaths, Urls), `Utilities/` (ReleaseService, DownloadManager, PlatformUtilities, SecurityUtilities)
+- `source/XeniaManager.Files` – formati file (archivi via SharpCompress, Steam shortcuts.vdf, ecc.)
+- `source/XeniaManager.Database`, `source/XeniaManager.Logging` (NLog)
+- `tests/XeniaManager.Tests`
+- CI: `.github/workflows/build_job.yml`, `build_release.yml`, `create_release.yml`
+
+Dipendenze già multipiattaforma: Avalonia, SkiaSharp, SDL3-CS (controller), Tmds.DBus.Protocol (solo Linux!), SharpCompress, NLog. **Zero `DllImport`.** Alcuni guard `!OperatingSystem.IsLinux()` già presenti in `ViewModels/Pages/ManagePageViewModel.cs` (righe ~320, 583, 874).
+
+## Come arrivano le build di Xenia
+
+Gli URL non vengono dall'API GitHub ma dal JSON del database:
+`https://xenia-manager.github.io/database/data/version.json` (fallback raw.githubusercontent, vedi `Core/Constants/Urls.cs`; letto da `Core/Utilities/ReleaseService.cs`, tipi in `Core/Models/ReleaseCache.cs` → `ReleaseType`).
+
+Il JSON contiene **solo URL Windows**:
+- `xenia.canary` → `.../xenia-canary/xenia-canary/releases/download/<tag>/xenia_canary_windows.7z`
+- `xenia.netplay.stable|nightly` → `xenia_canary_netplay_windows.zip` (AdrianCassar)
+- `xenia.mousehook.standard|netplay` → `xenia_canary_mousehook_windows.7z` (marinesciencedude)
+- Nessuna voce per Xenia Edge.
+
+Build Linux disponibili davvero:
+- **Canary**: la stessa release ha anche `xenia_canary_linux.AppImage` (verificato sul tag `912a647`, 2026-12-16). Su Linux basta sostituire `xenia_canary_windows.7z` → `xenia_canary_linux.AppImage` nello stesso URL, oppure interrogare l'API GitHub della release.
+- **Edge** (xenia-edge): ha `xenia_edge_linux.AppImage` (release 20261218.1). Non è in version.json.
+- **Netplay / Mousehook**: build Linux da verificare; probabilmente non esistono → su Linux nasconderle o disabilitarle nella UI.
+- Le build Linux sono **solo Vulkan** (niente D3D12): le opzioni di config GPU vanno adattate.
+
+Progetto di riferimento: [xenia-360/Xenia360](https://github.com/xenia-360/Xenia360) (Rust+Slint, launcher Linux nativo) sceglie gli asset in `src/emulator/download.rs` righe ~80-81 (`xenia_canary_linux.AppImage`, `xenia_edge_linux.AppImage`).
+
+## Punti Windows-specifici da portare
+
+| File | Problema | Su Linux |
+|---|---|---|
+| `Core/Constants/XeniaPaths.cs` (~166, 172, 177) | eseguibili fissi `xenia_canary.exe`, mousehook, netplay | nomi per OS: `xenia_canary_linux.AppImage`, `chmod +x` dopo il download |
+| `Core/Installation/XeniaService.cs` + `ReleaseService.cs` | scaricano ed estraggono `.7z`/`.zip` | AppImage: nessuna estrazione, solo salvataggio + permesso di esecuzione |
+| `Core/Constants/AppPaths.cs:43`, `BigScreen/Constants/AppConstants.cs:11` | `XeniaManager.exe` | nome eseguibile Linux |
+| `Core/Manage/ShortcutManager.cs` (~452) | `.lnk` via `Microsoft.Win32` | file `.desktop` in `~/.local/share/applications` |
+| `Files/SteamShortcutsFile.cs:731` | percorso/eseguibile Steam Windows | `~/.steam/steam/userdata/<id>/config/shortcuts.vdf` (anche Flatpak: `~/.var/app/com.valvesoftware.Steam/...`) |
+| `Core/Installation/InstallationHelper.cs` | Registry (già con guard `IsWindows`) | verificare che il guard copra tutto |
+| `Core/Utilities/PlatformUtilities.cs` | rileva Wine/Proton | da nativo non deve credere di essere sotto Wine |
+| `Core/Utilities/SecurityUtilities.cs` | controllo admin | saltare su Linux |
+| `ViewModels/Pages/XeniaSettingsPageViewModel.cs:450` | apre config con `notepad.exe` | `xdg-open` (o `Process.Start` con `UseShellExecute=true`) |
+| `ViewModels/Pages/AboutPageViewModel.cs` (~233-266) | self-update con `taskkill`, backup `.exe`, script | updater Linux (sostituire l'AppImage/il binario e rilanciare) |
+| `Services/NavigationService.cs:28` | riferimento Windows-specifico, da controllare | — |
+
+Comando utile per ritrovarli: `grep -rn "\.exe\|Registry\|Microsoft.Win32\|taskkill\|notepad\|IsWindows\|IsLinux" --include=*.cs source`
+
+## Pacchettizzazione e CI
+
+- Upstream pubblica solo `xenia_manager.zip` (Windows).
+- Per Linux: `dotnet publish -r linux-x64 --self-contained` (+ eventualmente `-p:PublishSingleFile=true`), poi tar.gz e/o AppImage.
+- Aggiungere un job Linux in `.github/workflows/build_job.yml` (runner `ubuntu-latest`).
+- Il self-update del fork deve puntare alle release del fork, non a quelle upstream (`version.json` di upstream non avrà mai build Linux del manager).
+
+## Ambiente di test (PC dell'utente)
+
+- Linux Mint, kernel 7.0, Ryzen 7 5800X, 31 GB RAM, RTX 3070 Ti 8 GB, driver NVIDIA open 595.112.07 (Vulkan OK).
+- Attenzione: la GPU ha avuto crash Xid 79 (dicembre 2026). Un freeze durante i test con Xenia può dipendere dalla GPU, non dal codice.
+- C'è già un vecchio sorgente di xenia-canary in `~/xenia-canary` (non è una build, ignorarlo).
+- Oggi l'utente usa Xenia Manager Windows via Wine/Proton: non toccare quella installazione né le sue cartelle di giochi/salvataggi.
+
+## Comandi sudo
+
+Il classificatore di Claude blocca i comandi sudo: proponili all'utente e faglieli lanciare nel suo terminale.
