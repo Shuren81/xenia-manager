@@ -149,7 +149,7 @@ public partial class LibraryPageViewModel : ViewModelBase
     }
 
     // Cached result to avoid repeated platform checks
-    private static readonly bool _supportsShortcuts = PlatformUtilities.IsNativeWindows();
+    private static readonly bool _supportsShortcuts = PlatformUtilities.IsNativeWindows() || OperatingSystem.IsLinux();
 
     /// <summary>
     /// Indicates whether shortcut creation is supported (native Windows only).

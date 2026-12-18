@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 using SkiaSharp;
 using XeniaManager.Core.Constants;
@@ -48,6 +49,12 @@ public class ShortcutManager
             Logger.Debug<ShortcutManager>($"Using specified directory: {directory}");
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            CreateDesktopEntry(game, directory, discNumber);
+            return;
+        }
+
         // Build the shortcut path
         string shortcutPath = Path.Combine(directory, $"{game.Title}.lnk");
         Logger.Debug<ShortcutManager>($"Shortcut path will be: {shortcutPath}");
@@ -89,6 +96,75 @@ public class ShortcutManager
         file.Save(shortcutPath, false);
         Logger.Info<ShortcutManager>($"Successfully created desktop shortcut at: {shortcutPath}");
         Logger.Trace<ShortcutManager>("CreateShortcut operation completed successfully");
+    }
+
+    /// <summary>
+    /// Creates a freedesktop .desktop launcher (the Linux counterpart of the .lnk shortcut).
+    /// </summary>
+    [UnsupportedOSPlatform("windows")]
+    internal static string CreateDesktopEntry(Game game, string directory, int? discNumber = null)
+    {
+        List<string> command = [AppPaths.ManagerExecutable, game.Title];
+        if (discNumber is > 0)
+        {
+            command.Add(ArgumentFlags.Disc[0]);
+            command.Add(discNumber.Value.ToString());
+        }
+
+        // Desktop Entry spec: quote each argument, then escape backslashes and % for the key value
+        string exec = string.Join(' ', command.Select(arg =>
+                "\"" + arg.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("`", "\\`").Replace("$", "\\$") + "\""))
+            .Replace("\\", "\\\\").Replace("%", "%%");
+
+        string contents = $"""
+            [Desktop Entry]
+            Type=Application
+            Name={game.Title.ReplaceLineEndings(" ")}
+            Exec={exec}
+            Icon={GetDesktopEntryIcon(game)}
+            Terminal=false
+            Categories=Game;
+
+            """;
+
+        string shortcutPath = Path.Combine(directory, $"{AppPathResolver.SanitizeForFilename(game.Title)}.desktop");
+        File.WriteAllText(shortcutPath, contents);
+        // Desktops only run launchers that are executable
+        File.SetUnixFileMode(shortcutPath, File.GetUnixFileMode(shortcutPath) | UnixFileMode.UserExecute);
+        Logger.Info<ShortcutManager>($"Successfully created desktop entry at: {shortcutPath}");
+        return shortcutPath;
+    }
+
+    /// <summary>
+    /// Desktops don't show .ico files: returns the game icon converted to a PNG next to it,
+    /// or the theme's generic games icon when the game has none.
+    /// </summary>
+    private static string GetDesktopEntryIcon(Game game)
+    {
+        string? icoPath = GetGameIconPath(game);
+        if (icoPath != null)
+        {
+            try
+            {
+                using SKBitmap? bitmap = SKBitmap.Decode(icoPath);
+                if (bitmap != null)
+                {
+                    string pngPath = Path.ChangeExtension(icoPath, ".png");
+                    using (FileStream stream = File.Create(pngPath))
+                    {
+                        bitmap.Encode(stream, SKEncodedImageFormat.Png, 100);
+                    }
+
+                    return pngPath;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning<ShortcutManager>($"Could not convert icon '{icoPath}' to PNG: {ex.Message}");
+            }
+        }
+
+        return "applications-games";
     }
 
     /// <summary>
