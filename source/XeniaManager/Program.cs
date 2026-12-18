@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using System;
 using XeniaManager.Core.Constants;
+using XeniaManager.Database.Utilities;
 using XeniaManager.Logging;
 
 namespace XeniaManager;
@@ -14,6 +15,7 @@ internal sealed class Program
     public static void Main(string[] args)
     {
         Logger.Initialize(AppPaths.LogsDirectory);
+        DatabaseHttpClient.DefaultCacheDirectory = AppPaths.DatabaseCacheDirectory;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

@@ -3,6 +3,7 @@ using Avalonia;
 using XeniaManager.BigScreen.Services;
 using XeniaManager.Logging;
 using XeniaManager.Core.Constants;
+using XeniaManager.Database.Utilities;
 using XeniaManager.Core.Utilities;
 
 namespace XeniaManager.BigScreen;
@@ -27,6 +28,7 @@ internal sealed class Program
         string? baseDirectory = BaseAppLocator.Resolve(args);
         AppPathResolver.SetBaseDirectory(baseDirectory ?? string.Empty);
         Logger.Initialize(AppPaths.LogsDirectory);
+        DatabaseHttpClient.DefaultCacheDirectory = AppPaths.DatabaseCacheDirectory;
         Logger.Info<Program>($"Starting BigScreen (base directory: {baseDirectory ?? "own folder"})");
         BuildAvaloniaApp()
             .StartWithClassicDesktopLifetime(args);

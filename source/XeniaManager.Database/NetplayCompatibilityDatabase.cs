@@ -309,7 +309,7 @@ public class NetplayCompatibilityDatabase
         }
         else
         {
-            string defaultCache = Path.Combine(AppContext.BaseDirectory, "Cache", "Database", "netplay_compatibility_database.json");
+            string defaultCache = Path.Combine(DatabaseHttpClient.DefaultCacheDirectory, "netplay_compatibility_database.json");
             if (File.Exists(defaultCache))
             {
                 File.Delete(defaultCache);

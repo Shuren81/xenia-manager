@@ -309,7 +309,7 @@ public class MousehookCompatibilityDatabase
         }
         else
         {
-            string defaultCache = Path.Combine(AppContext.BaseDirectory, "Cache", "Database", "mousehook_compatibility_database.json");
+            string defaultCache = Path.Combine(DatabaseHttpClient.DefaultCacheDirectory, "mousehook_compatibility_database.json");
             if (File.Exists(defaultCache))
             {
                 File.Delete(defaultCache);

@@ -349,7 +349,7 @@ public class OptimizedSettingsDatabase
         }
         else
         {
-            string defaultCache = Path.Combine(AppContext.BaseDirectory, "Cache", "Database", "optimized_settings_database.json");
+            string defaultCache = Path.Combine(DatabaseHttpClient.DefaultCacheDirectory, "optimized_settings_database.json");
             if (File.Exists(defaultCache))
             {
                 File.Delete(defaultCache);

@@ -336,7 +336,7 @@ public class GameCompatibilityDatabase
         else
         {
             // Try default locations
-            string defaultCache = Path.Combine(AppContext.BaseDirectory, "Cache", "Database", "compatibility_database.json");
+            string defaultCache = Path.Combine(DatabaseHttpClient.DefaultCacheDirectory, "compatibility_database.json");
             if (File.Exists(defaultCache))
             {
                 File.Delete(defaultCache);

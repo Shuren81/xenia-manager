@@ -8,6 +8,12 @@ namespace XeniaManager.Database.Utilities;
 /// </summary>
 public sealed class DatabaseHttpClient : IDisposable
 {
+    /// <summary>
+    /// Cache folder used when a call passes no cacheDirectory. The apps set it to their data folder at startup:
+    /// next to the binaries is read-only inside an AppImage.
+    /// </summary>
+    public static string DefaultCacheDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Cache", "Database");
+
     private readonly HttpClient _client;
     private bool _disposed;
 
@@ -33,7 +39,7 @@ public sealed class DatabaseHttpClient : IDisposable
         if (cacheKey != null)
         {
             TimeSpan duration = cacheDuration ?? DefaultCacheDuration;
-            string directory = cacheDirectory ?? Path.Combine(AppContext.BaseDirectory, "Cache", "Database");
+            string directory = cacheDirectory ?? DefaultCacheDirectory;
             string cacheFile = Path.Combine(directory, $"{cacheKey}.json");
 
             if (TryReadCache(cacheFile, duration, out string? cachedContent))
