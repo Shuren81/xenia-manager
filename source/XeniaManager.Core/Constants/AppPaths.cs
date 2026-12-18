@@ -40,5 +40,8 @@ public class AppPaths
     // Logging
     public static readonly string LogsDirectory = AppPathResolver.GetFullPath("Logs");
 
-    public static readonly string ManagerExecutable = AppPathResolver.GetFullPath("XeniaManager.exe");
+    // On Linux the base directory is the data folder: use the AppImage file, or the apphost next to the running binary
+    public static readonly string ManagerExecutable = OperatingSystem.IsLinux()
+        ? Environment.GetEnvironmentVariable("APPIMAGE") ?? Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? string.Empty, "XeniaManager")
+        : AppPathResolver.GetFullPath("XeniaManager.exe");
 }

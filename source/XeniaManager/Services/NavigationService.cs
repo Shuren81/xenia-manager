@@ -25,7 +25,7 @@ public class NavigationService
     /// <summary>
     /// File name of the BigScreen companion executable, launched side-by-side.
     /// </summary>
-    private const string BigScreenExecutable = "XeniaManager.BigScreen.exe";
+    private static readonly string BigScreenExecutable = OperatingSystem.IsWindows() ? "XeniaManager.BigScreen.exe" : "XeniaManager.BigScreen";
 
     // Properties
     /// <summary>

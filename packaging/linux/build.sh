@@ -11,9 +11,12 @@ APPDIR="$OUT/AppDir"
 rm -rf "$OUT"
 mkdir -p "$APPDIR/usr/bin"
 
-dotnet publish source/XeniaManager/XeniaManager.csproj -c Release -r linux-x64 --self-contained \
-    -p:InformationalVersion="$VERSION" ${DEFINE_CONSTANTS:+-p:DefineConstants="$DEFINE_CONSTANTS"} \
-    -o "$APPDIR/usr/bin"
+# Both apps share one folder: the manager launches BigScreen side by side
+for project in XeniaManager XeniaManager.BigScreen; do
+    dotnet publish "source/$project/$project.csproj" -c Release -r linux-x64 --self-contained \
+        -p:InformationalVersion="$VERSION" ${DEFINE_CONSTANTS:+-p:DefineConstants="$DEFINE_CONSTANTS"} \
+        -o "$APPDIR/usr/bin"
+done
 
 # Other users must be able to read and run the packaged files
 chmod -R a+rX "$APPDIR"
