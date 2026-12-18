@@ -27,7 +27,7 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 - Fase 3 fatta e provata dall'utente: `ConfigUiSettings.AllSettings` su Linux toglie sezione D3D12, `render_target_path_d3d12` e `d3d12` dal backend GPU (vale per app, config per gioco e BigScreen); fallback `notepad` solo su Windows (`catch ... when IsWindows`); in `ManagePage.axaml` "Unified content folder" nascosto su Linux e gruppo Content Management visibile solo con Xenia installato. Non gestito: una config con `gpu = "d3d12"` (copiata da Windows) mostra la tendina vuota.
 
-- Fase 4 fatta e provata dall'utente (AppImage avvia Xenia e il gioco, pad incluso): `packaging/linux/build.sh` (publish self-contained linux-x64 → `publish/linux/xenia_manager_linux.tar.gz` + `.AppImage`; serve `appimagetool` nel PATH o `APPIMAGETOOL=`), workflow nuovo `.github/workflows/build_linux.yml` (push su `linux-native` o manuale: test, build, artifact; nessuna release). I 5 test con presupposti Windows sono `[Platform(Exclude = "Linux")]`: su Linux `dotnet test` è tutto verde. BigScreen **non** è nel pacchetto (cerca `XeniaManager.BigScreen.exe`): Fase 5.
+- Fase 4 fatta e provata dall'utente (AppImage avvia Xenia e il gioco, pad incluso): `packaging/linux/build.sh` (publish self-contained linux-x64 → `publish/linux/xenia_manager_linux.tar.gz` + `.AppImage`; serve `appimagetool` nel PATH o `APPIMAGETOOL=`), nessun job CI: l'utente **non vuole GitHub Actions** per i pacchetti (il workflow `build_linux.yml` è stato tolto dopo una run riuscita). Release: build in locale con `build.sh`, poi caricare i due file con `gh release create <tag> publish/linux/xenia_manager_linux.AppImage publish/linux/xenia_manager_linux.tar.gz --repo Shuren81/xenia-manager`, solo dopo conferma dell'utente (è pubblica). I 5 test con presupposti Windows sono `[Platform(Exclude = "Linux")]`: su Linux `dotnet test` è tutto verde. BigScreen **non** è nel pacchetto (cerca `XeniaManager.BigScreen.exe`): Fase 5.
 
 1. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
 
@@ -92,7 +92,6 @@ Comando utile per ritrovarli: `grep -rn "\.exe\|Registry\|Microsoft.Win32\|taskk
 
 - Upstream pubblica solo `xenia_manager.zip` (Windows).
 - Per Linux: `dotnet publish -r linux-x64 --self-contained` (+ eventualmente `-p:PublishSingleFile=true`), poi tar.gz e/o AppImage.
-- Aggiungere un job Linux in `.github/workflows/build_job.yml` (runner `ubuntu-latest`).
 - Il self-update del fork deve puntare alle release del fork, non a quelle upstream (`version.json` di upstream non avrà mai build Linux del manager).
 
 ## Ambiente di test (PC dell'utente)
