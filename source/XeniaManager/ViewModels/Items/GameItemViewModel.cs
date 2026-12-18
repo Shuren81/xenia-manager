@@ -127,7 +127,7 @@ public partial class GameItemViewModel : ViewModelBase
     private static readonly bool _supportsShortcuts = PlatformUtilities.IsNativeWindows() || OperatingSystem.IsLinux();
 
     /// <summary>
-    /// Indicates whether shortcut creation is supported (native Windows only).
+    /// Indicates whether shortcut creation is supported (native Windows and Linux).
     /// </summary>
     public bool SupportsShortcuts
     {
@@ -1025,13 +1025,7 @@ public partial class GameItemViewModel : ViewModelBase
             }
             else
             {
-                // Try to find the.config.toml file next to the CustomEmulatorExecutable
-                string? emulatorExecutableName = Path.GetFileNameWithoutExtension(Game.FileLocations.CustomEmulatorExecutable)?.Replace('_', '-');
-                string? emulatorFolder = Path.GetDirectoryName(Game.FileLocations.CustomEmulatorExecutable);
-                if (emulatorFolder != null)
-                {
-                    configPath = Path.Combine(emulatorFolder, $"{emulatorExecutableName}.config.toml");
-                }
+                configPath = ConfigManager.GetCustomEmulatorConfigPath(Game.FileLocations.CustomEmulatorExecutable);
             }
 
             if (string.IsNullOrEmpty(configPath) || !File.Exists(configPath))

@@ -189,14 +189,7 @@ public partial class XeniaSettingsPageViewModel : ViewModelBase
             }
             else
             {
-                // Try to find the.config.toml file next to the CustomEmulatorExecutable
-                string? emulatorExecutableName = Path.GetFileNameWithoutExtension(configItem.Game.FileLocations.CustomEmulatorExecutable)?.Replace('_', '-');
-                string? emulatorFolder = Path.GetDirectoryName(configItem.Game.FileLocations.CustomEmulatorExecutable);
-                string configPath = string.Empty;
-                if (emulatorFolder != null)
-                {
-                    configPath = Path.Combine(emulatorFolder, $"{emulatorExecutableName}.config.toml");
-                }
+                string configPath = ConfigManager.GetCustomEmulatorConfigPath(configItem.Game.FileLocations.CustomEmulatorExecutable);
 
                 if (string.IsNullOrEmpty(configPath) || !File.Exists(configPath))
                 {
@@ -353,11 +346,10 @@ public partial class XeniaSettingsPageViewModel : ViewModelBase
             string configPath = SelectedConfigFile.FilePath;
             if (SelectedConfigFile.EmulatorVersion == XeniaVersion.Custom)
             {
-                string? emulatorExecutableName = Path.GetFileNameWithoutExtension(game.FileLocations.CustomEmulatorExecutable)?.Replace('_', '-');
-                string? emulatorFolder = Path.GetDirectoryName(game.FileLocations.CustomEmulatorExecutable);
-                if (emulatorFolder != null)
+                string customConfigPath = ConfigManager.GetCustomEmulatorConfigPath(game.FileLocations.CustomEmulatorExecutable);
+                if (customConfigPath.Length > 0)
                 {
-                    configPath = Path.Combine(emulatorFolder, $"{emulatorExecutableName}.config.toml");
+                    configPath = customConfigPath;
                 }
             }
 

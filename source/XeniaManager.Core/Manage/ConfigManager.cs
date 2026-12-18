@@ -229,6 +229,29 @@ public class ConfigManager
     }
 
     /// <summary>
+    /// Config file of a custom emulator: "&lt;executable name, _ as -&gt;.config.toml" next to the executable.
+    /// AppImages don't follow that (xenia_canary_linux.AppImage writes xenia-canary.config.toml), so fall back to the only config in the folder.
+    /// </summary>
+    /// <returns>The config path (possibly not existing), or an empty string when the executable has no folder</returns>
+    public static string GetCustomEmulatorConfigPath(string? executable)
+    {
+        string? folder = Path.GetDirectoryName(executable);
+        if (string.IsNullOrEmpty(folder))
+        {
+            return string.Empty;
+        }
+
+        string path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(executable)!.Replace('_', '-')}.config.toml");
+        if (File.Exists(path) || !Directory.Exists(folder))
+        {
+            return path;
+        }
+
+        string[] configs = Directory.GetFiles(folder, "*.config.toml");
+        return configs.Length == 1 ? configs[0] : path;
+    }
+
+    /// <summary>
     /// Creates a new configuration file for a specific Xenia version by copying the default configuration file
     /// This method retrieves the default configuration file for the specified Xenia version and copies it to the specified location
     /// It ensures that a valid configuration file exists at the target location for use with the emulator
