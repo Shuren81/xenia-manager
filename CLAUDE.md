@@ -8,7 +8,7 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 - Fase 0 fatta: fork `Shuren81/xenia-manager` clonato in questa cartella, remote `upstream`, branch di lavoro `linux-native` (da `2462a2b`, v5.0.1). `main` resta allineato a upstream.
 - .NET SDK 10.0.405 in `~/.dotnet` (non nel PATH): `export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH`.
-- `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1125 ok, 5 falliti, tutti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux.
+- `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1125 ok (1129 dopo la Fase 3), 5 falliti, tutti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux.
 - L'app parte su Linux fino al dialogo di benvenuto senza eccezioni.
 - Fase 1 fatta (commit `f19baf17`): su Linux `AppPathResolver.ResolveBaseDirectory` restituisce `~/.local/share/XeniaManager` (`$XDG_DATA_HOME`). `BaseDirectory()` quindi è la cartella **dati**, non quella dell'eseguibile: chi cerca file accanto all'exe deve usare `Path.GetDirectoryName(Environment.ProcessPath)` (già fatto in `NavigationService.ResolveBigScreenPath`; da fare in `ShortcutManager` ~302 startDir e `AppPaths.ManagerExecutable`, che su Linux con AppImage deve essere `$APPIMAGE`).
 - I test usano `tests/XeniaManager.Tests/TestEnvironment.cs` (ModuleInitializer) per tenere i dati accanto ai binari di test, mai nel vero `~/.local/share/XeniaManager`.
@@ -24,7 +24,9 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 - Fase 2 fatta e provata dall'utente nell'app (install, avvio di un gioco, check update, disinstallazione: tutto ok). Punti toccati: `ReleaseService.ToLinuxCanary` (URL), `ArchiveExtractor.InstallAppImage` (copia+chmod+rename atomico, punto unico per install/update/redownload), `XeniaPaths.Canary` (nome AppImage), `ProcessUtilities.GetProcessName` (nome con estensione su Linux), `ManagePage.axaml` (`{OnPlatform}` nasconde Netplay/Mousehook). Wine/admin/registro erano già gestiti da upstream.
 - Noto ma non fatto: l'"emulatore custom" ricava il nome della config dall'eseguibile (`GameItemViewModel` ~1029, `XeniaSettingsPageViewModel` ~193/356): con un'AppImage darebbe `xenia-canary-linux.config.toml`.
 
-1. Fase 3: UI (solo Vulkan, `notepad`→`UseShellExecute`). Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
+- Fase 3 fatta e provata dall'utente: `ConfigUiSettings.AllSettings` su Linux toglie sezione D3D12, `render_target_path_d3d12` e `d3d12` dal backend GPU (vale per app, config per gioco e BigScreen); fallback `notepad` solo su Windows (`catch ... when IsWindows`); in `ManagePage.axaml` "Unified content folder" nascosto su Linux e gruppo Content Management visibile solo con Xenia installato. Non gestito: una config con `gpu = "d3d12"` (copiata da Windows) mostra la tendina vuota.
+
+1. Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
 
 ## Posizione del maintainer upstream
 
@@ -77,7 +79,7 @@ Progetto di riferimento: [xenia-360/Xenia360](https://github.com/xenia-360/Xenia
 | `Core/Installation/InstallationHelper.cs` | Registry (già con guard `IsWindows`) | verificare che il guard copra tutto |
 | `Core/Utilities/PlatformUtilities.cs` | rileva Wine/Proton | da nativo non deve credere di essere sotto Wine |
 | `Core/Utilities/SecurityUtilities.cs` | controllo admin | saltare su Linux |
-| `ViewModels/Pages/XeniaSettingsPageViewModel.cs:450` | apre config con `notepad.exe` | `xdg-open` (o `Process.Start` con `UseShellExecute=true`) |
+| `ViewModels/Pages/XeniaSettingsPageViewModel.cs:450` | apre config con `notepad.exe` (fatto, Fase 3) | `xdg-open` (o `Process.Start` con `UseShellExecute=true`) |
 | `ViewModels/Pages/AboutPageViewModel.cs` (~233-266) | self-update con `taskkill`, backup `.exe`, script | updater Linux (sostituire l'AppImage/il binario e rilanciare) |
 | `Services/NavigationService.cs:28` | riferimento Windows-specifico, da controllare | — |
 

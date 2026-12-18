@@ -898,9 +898,20 @@ public static class ConfigUiSettings
             definition.AddSection(ApuSettings.Sections[0]);
             definition.AddSection(CpuSettings.Sections[0]);
             definition.AddSection(DisplaySettings.Sections[0]);
-            definition.AddSection(GpuSettings.Sections[0]);
+            ConfigSectionDefinition gpu = GpuSettings.Sections[0];
+            if (OperatingSystem.IsLinux())
+            {
+                // Linux builds of Xenia are Vulkan-only
+                gpu.Options.RemoveAll(o => o.OptionName == "render_target_path_d3d12");
+                gpu.Options.First(o => o.OptionName == "gpu").ComboBoxOptions?.Remove("d3d12");
+            }
+
+            definition.AddSection(gpu);
             definition.AddSection(VideoSettings.Sections[0]);
-            definition.AddSection(D3D12Settings.Sections[0]);
+            if (!OperatingSystem.IsLinux())
+            {
+                definition.AddSection(D3D12Settings.Sections[0]);
+            }
             definition.AddSection(VulkanSettings.Sections[0]);
             definition.AddSection(ContentSettings.Sections[0]);
             definition.AddSection(GeneralSettings.Sections[0]);

@@ -339,8 +339,8 @@
                     </StackPanel>
                 </cards:CustomCard>
 
-                <!-- Content Management -->
-                <cards:CustomCard>
+                <!-- Content Management (on Linux every item needs an installed Xenia) -->
+                <cards:CustomCard IsVisible="{OnPlatform True, Linux={Binding IsXeniaInstalled}}">
                     <StackPanel Spacing="12">
                         <cards:CardHeader Title="{DynamicResource ManagePage.Content.Management.Title}"
                                           Description="{DynamicResource ManagePage.Content.Management.Description}"
@@ -425,8 +425,9 @@
                             </cards:CardHeader>
                         </cards:CustomCard>
 
-                        <!-- Unified Content Folder -->
-                        <cards:ToggleSwitchCard Title="{DynamicResource ManagePage.Emulator.Settings.UnifiedContentFolder.Title}"
+                        <!-- Unified Content Folder (needs several Xenia versions; Linux only has Canary) -->
+                        <cards:ToggleSwitchCard IsVisible="{OnPlatform True, Linux=False}"
+                                                Title="{DynamicResource ManagePage.Emulator.Settings.UnifiedContentFolder.Title}"
                                                 Description="{DynamicResource ManagePage.Emulator.Settings.UnifiedContentFolder.Description}"
                                                 ToolTip.Tip="{DynamicResource ManagePage.Emulator.Settings.UnifiedContentFolder.ToolTip}"
                                                 Icon="Folder"

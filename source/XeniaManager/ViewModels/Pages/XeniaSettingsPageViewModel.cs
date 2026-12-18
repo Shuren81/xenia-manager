@@ -442,7 +442,7 @@ public partial class XeniaSettingsPageViewModel : ViewModelBase
 
             Logger.Info<XeniaSettingsPageViewModel>("Configuration file opened successfully");
         }
-        catch (Win32Exception)
+        catch (Win32Exception) when (OperatingSystem.IsWindows())
         {
             Logger.Warning<XeniaSettingsPageViewModel>("Win32Exception occurred, trying with Notepad as fallback");
             startInfo = new ProcessStartInfo
