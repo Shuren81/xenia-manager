@@ -1,0 +1,47 @@
+name: Build Linux
+
+on:
+  push:
+    branches:
+      - linux-native
+    paths:
+      - "source/**"
+      - "tests/**"
+      - "packaging/**"
+      - ".github/workflows/build_linux.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test tests/XeniaManager.Tests/XeniaManager.Tests.csproj
+
+      - name: Get appimagetool
+        run: |
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+
+      - name: Build tar.gz and AppImage
+        env:
+          APPIMAGETOOL: ${{ github.workspace }}/appimagetool
+          # The runner has no FUSE
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: packaging/linux/build.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: xenia_manager_linux
+          path: |
+            publish/linux/xenia_manager_linux.tar.gz
+            publish/linux/xenia_manager_linux.AppImage

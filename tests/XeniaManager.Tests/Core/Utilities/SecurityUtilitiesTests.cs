@@ -19,7 +19,7 @@ public class SecurityUtilitiesTests
         Assert.That(result, Is.EqualTo(true).Or.EqualTo(false));
     }
 
-    [Test]
+    [Test, Platform(Exclude = "Linux", Reason = "Drive roots are a Windows concept")]
     public void IsNtfsDrive_InvalidPath_ReturnsFalseOrTrueWithoutThrowing()
     {
         // Empty root should return false per implementation

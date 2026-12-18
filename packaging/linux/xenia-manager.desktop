@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Xenia Manager
+Comment=Manage the Xenia emulator and your Xbox 360 games
+Exec=XeniaManager
+Icon=xenia-manager
+Categories=Game;Emulator;
+Terminal=false

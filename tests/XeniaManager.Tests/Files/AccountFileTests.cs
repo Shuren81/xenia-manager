@@ -310,7 +310,7 @@ public class AccountFileTests
         Assert.Throws<ArgumentException>(() => AccountFile.Save(accountInfo, emptyPath)); // Using default retail mode
     }
 
-    [Test]
+    [Test, Platform(Exclude = "Linux", Reason = "Whitespace-only paths are valid on Linux")]
     public void Save_WhitespaceSavePath_ThrowsArgumentException()
     {
         // Arrange

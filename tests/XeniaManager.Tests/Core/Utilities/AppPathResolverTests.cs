@@ -92,7 +92,7 @@ public class AppPathResolverTests
         Assert.That(result, Is.EqualTo("Game - Title"));
     }
 
-    [Test]
+    [Test, Platform(Exclude = "Linux", Reason = "Linux allows most characters in file names")]
     public void SanitizeForFilename_ReplacesInvalidCharsWithSpace()
     {
         char[] invalid = Path.GetInvalidFileNameChars().Where(c => c != ':').ToArray();

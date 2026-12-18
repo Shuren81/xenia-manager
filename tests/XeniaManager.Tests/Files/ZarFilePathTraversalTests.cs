@@ -42,7 +42,7 @@ public class ZarFilePathTraversalTests
         }
     }
 
-    [Test]
+    [Test, Platform(Exclude = "Linux", Reason = "Backslash is a file name character on Linux, nothing escapes")]
     public void ExtractAll_EntryWithDotDotName_DoesNotWriteOutsideOutputDirectory()
     {
         // Arrange

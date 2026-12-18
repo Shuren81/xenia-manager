@@ -8,12 +8,13 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 - Fase 0 fatta: fork `Shuren81/xenia-manager` clonato in questa cartella, remote `upstream`, branch di lavoro `linux-native` (da `2462a2b`, v5.0.1). `main` resta allineato a upstream.
 - .NET SDK 10.0.405 in `~/.dotnet` (non nel PATH): `export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH`.
-- `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1125 ok (1129 dopo la Fase 3), 5 falliti, tutti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux.
+- `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1130 ok, 0 falliti (dalla Fase 4; prima 5 falliti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux, ora esclusi su Linux).
 - L'app parte su Linux fino al dialogo di benvenuto senza eccezioni.
 - Fase 1 fatta (commit `f19baf17`): su Linux `AppPathResolver.ResolveBaseDirectory` restituisce `~/.local/share/XeniaManager` (`$XDG_DATA_HOME`). `BaseDirectory()` quindi è la cartella **dati**, non quella dell'eseguibile: chi cerca file accanto all'exe deve usare `Path.GetDirectoryName(Environment.ProcessPath)` (già fatto in `NavigationService.ResolveBigScreenPath`; da fare in `ShortcutManager` ~302 startDir e `AppPaths.ManagerExecutable`, che su Linux con AppImage deve essere `$APPIMAGE`).
 - I test usano `tests/XeniaManager.Tests/TestEnvironment.cs` (ModuleInitializer) per tenere i dati accanto ai binari di test, mai nel vero `~/.local/share/XeniaManager`.
 - Lanciare l'app con l'apphost `source/XeniaManager/bin/Debug/net10.0/XeniaManager` (serve `DOTNET_ROOT=~/.dotnet`).
 - **Xenia Canary AppImage (912a647) verificato:** con `portable.txt` accanto all'AppImage usa come storage root la cartella dell'AppImage (config `xenia-canary.config.toml`, `content/`, `cache*/`, `xenia.log` lì). Nessun flag necessario: il layout portable di upstream va bene. Gira senza problemi FUSE su Mint. Effetto collaterale: crea `xenia_canary-window.desktop` e un'icona in `$XDG_DATA_HOME/applications` e `icons`. Ignora SIGTERM (`timeout` non basta). Processi: il pid avviato diventa Xenia (`comm=AppRun`, exe nel mount `/tmp/.mount_xenia_*`); un figlio FUSE ha il nome `xenia_canary_linux.AppImage` e vive finché Xenia è aperto. `Process.Kill()` sul pid avviato è pulito; uccidere anche il processo FUSE lascia mount orfani (`fusermount3 -uz`).
+- Steam Controller nuovo (puck `28de:1304`): Xenia (SDL 3.4.2 nell'AppImage) lo legge direttamente da hidraw, senza Steam e senza modifiche; serve solo il pad acceso (spento, il puck appare solo come mouse/tastiera). Il pad virtuale Xbox di Steam (`28de:11ff`) è ignorato da SDL salvo `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1`. Verificato in gioco dall'utente.
 - L'utente ha già un `~/.local/share/Xenia` (Xenia nativo usato a novembre 2026): non toccarlo.
 
 ### Decisioni prese
@@ -26,7 +27,9 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 - Fase 3 fatta e provata dall'utente: `ConfigUiSettings.AllSettings` su Linux toglie sezione D3D12, `render_target_path_d3d12` e `d3d12` dal backend GPU (vale per app, config per gioco e BigScreen); fallback `notepad` solo su Windows (`catch ... when IsWindows`); in `ManagePage.axaml` "Unified content folder" nascosto su Linux e gruppo Content Management visibile solo con Xenia installato. Non gestito: una config con `gpu = "d3d12"` (copiata da Windows) mostra la tendina vuota.
 
-1. Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
+- Fase 4 fatta e provata dall'utente (AppImage avvia Xenia e il gioco, pad incluso): `packaging/linux/build.sh` (publish self-contained linux-x64 → `publish/linux/xenia_manager_linux.tar.gz` + `.AppImage`; serve `appimagetool` nel PATH o `APPIMAGETOOL=`), workflow nuovo `.github/workflows/build_linux.yml` (push su `linux-native` o manuale: test, build, artifact; nessuna release). I 5 test con presupposti Windows sono `[Platform(Exclude = "Linux")]`: su Linux `dotnet test` è tutto verde. BigScreen **non** è nel pacchetto (cerca `XeniaManager.BigScreen.exe`): Fase 5.
+
+1. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
 
 ## Posizione del maintainer upstream
 

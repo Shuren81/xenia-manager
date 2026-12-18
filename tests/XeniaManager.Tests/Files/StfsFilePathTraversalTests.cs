@@ -34,7 +34,7 @@ public class StfsFilePathTraversalTests
         }
     }
 
-    [Test]
+    [Test, Platform(Exclude = "Linux", Reason = "Backslash is a file name character on Linux, nothing escapes")]
     public void ExtractToXeniaStructure_EntryWithDotDotName_DoesNotWriteOutsideOutputDirectory()
     {
         // Arrange
