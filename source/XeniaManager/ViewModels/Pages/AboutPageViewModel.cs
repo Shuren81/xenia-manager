@@ -180,6 +180,9 @@ public partial class AboutPageViewModel : ViewModelBase
         await _settings.SaveSettingsAsync();
         UpdatesAvailable = false;
 
+        // The window is disabled while downloading: re-enable it or the dialog buttons can't be clicked
+        IsDownloading = false;
+        EventManager.Instance.EnableWindow();
         bool restart = await _messageBoxService.ShowConfirmationAsync(
             LocalizationHelper.GetText("AboutPage.UpdateInstalled.Title"),
             string.Format(LocalizationHelper.GetText("AboutPage.UpdateInstalled.Message"), releaseBuild.Version));
