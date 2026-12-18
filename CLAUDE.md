@@ -39,13 +39,11 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 1. Prossimo: 5e Xenia Edge (non è in version.json: API GitHub di xenia-edge, asset `xenia_edge_linux.AppImage`).
 
-## Bug di Xenia Canary su Linux (dicembre 2026)
+## Xenia Canary (progetto separato)
 
-- Fable II, Dante's Inferno, Dead Rising: crash all'avvio, `PhysicalHeap::AllocRange translated address … misaligned` (heap 0xE0000000 senza offset host su pagine da 4 KB). Segnalato in xenia-canary/xenia-canary#1386.
-- Saints Row, Saints Row 2, Banjo N&B, Bionic Commando, Diablo III, Terminator Salvation: `abort` all'uscita di un thread, causato da `-static-libgcc` nella CI Linux ufficiale (personality statica + `libgcc_s` di sistema).
-- Correzioni (provate) nel fork `Shuren81/xenia-canary`, branch `linux-fixes` (da `912a647`). Sorgente e build in `~/xenia-build/xenia-canary` (Clang 20; serve `VULKAN_SDK=~/xenia-build/fake-vulkan-sdk` perché lo `spirv-opt` di sistema non ha `--canonicalize-ids`). Binario corretto: `~/xenia-build/xenia_canary.fixed`.
-- Pull request aperte (2026-12-18): xenia-canary/xenia-canary#1387 (memoria, branch `linux-memory-alignment`) e #1388 (CI `-static-libgcc`, branch `linux-ci-shared-libgcc`), basate su `17df8cb`. Fable II provato in gioco con il binario corretto: ok, ma la patch "1920x1080 Resolution" dà grafica a bande senza `edram_tile_count` esteso (disattivata in `~/XeniaCanaryTest`).
-- Profilo Windows `E030000000D8EC45` (salvataggi Fable II/Saints Row) copiato nella versione Linux e impostato come `logged_profile_slot_0_xuid` in tutte le config.
+Le correzioni ai bug di Xenia Canary su Linux (crash di Fable II, Dante's Inferno, Dead Rising, Saints Row…) sono un progetto a parte in `../XeniaCanary-Linux` (fork `Shuren81/xenia-canary`, sorgente, build, binario corretto `xenia_canary.fixed`, PR xenia-canary/xenia-canary#1387 aperta e #1388 accettata): vedi il suo `CLAUDE.md`. Finché #1387 non entra in una release, l'AppImage ufficiale che il manager installa va in crash con quei giochi.
+
+- Profilo Windows `E030000000D8EC45` (salvataggi Fable II/Saints Row) copiato nella versione Linux del manager e impostato come `logged_profile_slot_0_xuid` in tutte le config (backup `.before-profile`, config Fable `.before-windows`).
 
 ## Posizione del maintainer upstream
 
