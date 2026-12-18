@@ -26,7 +26,8 @@ public class Settings : AbstractSettings<Settings.SettingsStore>
         try
         {
             Assembly? assembly = Assembly.GetEntryAssembly();
-            if (Settings.UpdateChecks.UseExperimentalBuild)
+            // Linux builds are versioned by date and commit, like experimental ones
+            if (Settings.UpdateChecks.UseExperimentalBuild || OperatingSystem.IsLinux())
             {
                 // Return informational version for experimental builds
                 AssemblyInformationalVersionAttribute? informationalVersionAttribute = assembly?.GetCustomAttribute<AssemblyInformationalVersionAttribute>();

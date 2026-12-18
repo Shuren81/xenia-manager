@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -152,6 +153,44 @@ public partial class AboutPageViewModel : ViewModelBase
         await Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Linux: replaces the AppImage in place (the running copy keeps its already mounted file), then offers a restart.
+    /// </summary>
+    [UnsupportedOSPlatform("windows")]
+    private async Task UpdateAppImageAsync(DownloadManager downloadManager, ManagerBuild releaseBuild)
+    {
+        string appImage = Environment.GetEnvironmentVariable("APPIMAGE")
+                          ?? throw new InvalidOperationException("Automatic updates only work for the AppImage, download the new release manually");
+
+        string fileName = Path.GetFileName(new Uri(releaseBuild.Url).LocalPath);
+        Logger.Info<AboutPageViewModel>($"Downloading update from {releaseBuild.Url}");
+        await downloadManager.DownloadFileAsync(releaseBuild.Url, fileName);
+        string downloaded = Path.Combine(AppPaths.DownloadsDirectory, fileName);
+
+        // Copy next to the target first so the final rename is atomic
+        string staged = appImage + ".new";
+        File.Copy(downloaded, staged, true);
+        File.SetUnixFileMode(staged, File.GetUnixFileMode(appImage));
+        File.Move(staged, appImage, true);
+        File.Delete(downloaded);
+        Logger.Info<AboutPageViewModel>($"Replaced {appImage} with {releaseBuild.Version}");
+
+        _settings.Settings.UpdateChecks.LastManagerUpdateCheck = DateTime.Now;
+        _settings.Settings.UpdateChecks.ManagerUpdateAvailable = false;
+        await _settings.SaveSettingsAsync();
+        UpdatesAvailable = false;
+
+        bool restart = await _messageBoxService.ShowConfirmationAsync(
+            LocalizationHelper.GetText("AboutPage.UpdateInstalled.Title"),
+            string.Format(LocalizationHelper.GetText("AboutPage.UpdateInstalled.Message"), releaseBuild.Version));
+        if (restart)
+        {
+            Logger.Info<AboutPageViewModel>("Restarting into the updated AppImage");
+            Process.Start(new ProcessStartInfo(appImage) { UseShellExecute = false });
+            Environment.Exit(0);
+        }
+    }
+
     [RelayCommand]
     private async Task UpdateXeniaManager()
     {
@@ -197,6 +236,12 @@ public partial class AboutPageViewModel : ViewModelBase
             try
             {
                 EventManager.Instance.DisableWindow();
+
+                if (OperatingSystem.IsLinux())
+                {
+                    await UpdateAppImageAsync(downloadManager, releaseBuild);
+                    return;
+                }
 
                 // Download the update
                 Logger.Info<AboutPageViewModel>($"Downloading update from {releaseBuild.Url}");

@@ -357,6 +357,19 @@ public class ReleaseServiceTests
     }
 
     [Test]
+    public void ParseLinuxRelease_ReadsTagAndAppImageUrl()
+    {
+        const string json = """
+            {"tag_name": "2026-12-18-abc1234", "assets": [
+              {"name": "xenia_manager_linux.tar.gz", "browser_download_url": "https://example.test/a.tar.gz"},
+              {"name": "xenia_manager_linux.AppImage", "browser_download_url": "https://example.test/a.AppImage"}]}
+            """;
+
+        Assert.That(ReleaseService.ParseLinuxRelease(json), Is.EqualTo(new ManagerBuild("2026-12-18-abc1234", "https://example.test/a.AppImage")));
+        Assert.That(ReleaseService.ParseLinuxRelease("""{"tag_name": "x", "assets": []}"""), Is.Null);
+    }
+
+    [Test]
     public void ToLinuxCanary_SwapsWindowsArchiveForAppImage()
     {
         CachedBuild windows = new CachedBuild("912a647", DateTime.UnixEpoch,

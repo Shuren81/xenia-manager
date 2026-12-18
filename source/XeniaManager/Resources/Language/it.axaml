@@ -1320,6 +1320,8 @@
     <sys:String x:Key="AboutPage.UpdateFailed.Title">Aggiornamento Fallito</sys:String>
     <sys:String x:Key="AboutPage.UpdateFailed.Message">Si è verificato un errore durante l'aggiornamento di Xenia Manager:&#10;{0}</sys:String>
     <sys:String x:Key="AboutPage.UpdateFailed.NoReleaseInfo">Impossibile ottenere le informazioni sulla release. Riprova più tardi.</sys:String>
+    <sys:String x:Key="AboutPage.UpdateInstalled.Title">Aggiornamento installato</sys:String>
+    <sys:String x:Key="AboutPage.UpdateInstalled.Message">Xenia Manager è stato aggiornato alla versione {0}. Riavviare ora?</sys:String>
     <sys:String x:Key="AboutPage.DownloadingUpdate">Download aggiornamento</sys:String>
     <sys:String x:Key="AboutPage.ExtractingUpdate">Estrazione aggiornamento</sys:String>
     <sys:String x:Key="AboutPage.LicenseCredits.Text">Licenza e Crediti</sys:String>

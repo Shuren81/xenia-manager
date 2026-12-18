@@ -1320,6 +1320,8 @@
     <sys:String x:Key="AboutPage.UpdateFailed.Title">Update Failed</sys:String>
     <sys:String x:Key="AboutPage.UpdateFailed.Message">An error occurred while updating Xenia Manager:&#10;{0}</sys:String>
     <sys:String x:Key="AboutPage.UpdateFailed.NoReleaseInfo">Failed to fetch release information. Please try again later.</sys:String>
+    <sys:String x:Key="AboutPage.UpdateInstalled.Title">Update installed</sys:String>
+    <sys:String x:Key="AboutPage.UpdateInstalled.Message">Xenia Manager has been updated to {0}. Restart now?</sys:String>
     <sys:String x:Key="AboutPage.DownloadingUpdate">Downloading update</sys:String>
     <sys:String x:Key="AboutPage.ExtractingUpdate">Extracting update</sys:String>
     <sys:String x:Key="AboutPage.LicenseCredits.Text">License &amp; Credits</sys:String>

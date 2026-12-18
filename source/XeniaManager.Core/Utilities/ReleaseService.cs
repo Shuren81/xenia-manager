@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using XeniaManager.Core.Constants;
 using XeniaManager.Logging;
@@ -123,6 +124,47 @@ public sealed class ReleaseService : IReleaseService
         Logger.Debug<ReleaseService>($"Initialized HTTP client with {Timeout.TotalSeconds}s timeout");
     }
 
+    internal const string LinuxReleaseApiUrl = "https://api.github.com/repos/Shuren81/xenia-manager/releases/latest";
+    internal const string LinuxAppImageAsset = "xenia_manager_linux.AppImage";
+
+    /// <summary>
+    /// Latest release of the Linux fork, or null when none is published yet.
+    /// </summary>
+    private async Task<ManagerBuild?> GetLinuxManagerBuildAsync()
+    {
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, LinuxReleaseApiUrl);
+        request.Headers.UserAgent.ParseAdd("XeniaManager-Linux");
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using HttpResponseMessage response = await _httpClient.SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            Logger.Info<ReleaseService>("No Linux release published yet");
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return ParseLinuxRelease(await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>
+    /// Reads the tag and the AppImage download URL from a GitHub release JSON.
+    /// </summary>
+    internal static ManagerBuild? ParseLinuxRelease(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        string tag = document.RootElement.GetProperty("tag_name").GetString() ?? string.Empty;
+        foreach (JsonElement asset in document.RootElement.GetProperty("assets").EnumerateArray())
+        {
+            if (asset.GetProperty("name").GetString() == LinuxAppImageAsset)
+            {
+                return new ManagerBuild(tag, asset.GetProperty("browser_download_url").GetString() ?? string.Empty);
+            }
+        }
+
+        Logger.Warning<ReleaseService>($"Release {tag} has no {LinuxAppImageAsset}");
+        return null;
+    }
+
     /// <summary>
     /// Gets the full manifest cache, refreshing it if expired
     /// </summary>
@@ -193,6 +235,12 @@ public sealed class ReleaseService : IReleaseService
     public async Task<ManagerBuild?> GetManagerBuildAsync(ReleaseType type)
     {
         Logger.Debug<ReleaseService>($"Getting manager build for release type: {type}");
+
+        // Upstream's version.json only lists Windows builds: on Linux the manager comes from the fork's releases (one channel)
+        if (OperatingSystem.IsLinux() && type is ReleaseType.XeniaManagerStable or ReleaseType.XeniaManagerExperimental)
+        {
+            return await GetLinuxManagerBuildAsync();
+        }
 
         // Ensure the cache is loaded and not expired
         if (_current == null || IsExpired())
