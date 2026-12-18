@@ -121,7 +121,7 @@ public class ShortcutManager
             Type=Application
             Name={game.Title.ReplaceLineEndings(" ")}
             Exec={exec}
-            Icon={GetDesktopEntryIcon(game)}
+            Icon={ConvertGameIconToPng(game) ?? "applications-games"}
             Terminal=false
             Categories=Game;
 
@@ -136,10 +136,10 @@ public class ShortcutManager
     }
 
     /// <summary>
-    /// Desktops don't show .ico files: returns the game icon converted to a PNG next to it,
-    /// or the theme's generic games icon when the game has none.
+    /// Linux desktops and Steam don't show .ico files: returns the game icon converted to a PNG
+    /// next to it, or null when the game has none.
     /// </summary>
-    private static string GetDesktopEntryIcon(Game game)
+    private static string? ConvertGameIconToPng(Game game)
     {
         string? icoPath = GetGameIconPath(game);
         if (icoPath != null)
@@ -164,7 +164,7 @@ public class ShortcutManager
             }
         }
 
-        return "applications-games";
+        return null;
     }
 
     /// <summary>
@@ -400,7 +400,7 @@ public class ShortcutManager
         };
 
         // Set icon if available
-        string? iconPath = GetGameIconPath(game);
+        string? iconPath = OperatingSystem.IsWindows() ? GetGameIconPath(game) : ConvertGameIconToPng(game);
         if (iconPath != null)
         {
             shortcut.Icon = iconPath;
@@ -583,10 +583,25 @@ public class ShortcutManager
         }
         else
         {
-            Logger.Debug<ShortcutManager>("Skipping Windows-specific search on non-Windows platform");
+            // Native, Debian package (~/.steam symlinks to wherever it lives) and Flatpak installs
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string[] candidates =
+            [
+                Path.Combine(home, ".steam", "root"),
+                Path.Combine(home, ".steam", "steam"),
+                Path.Combine(home, ".local", "share", "Steam"),
+                Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam")
+            ];
+            foreach (string candidate in candidates)
+            {
+                if (File.Exists(Path.Combine(candidate, "config", "loginusers.vdf")))
+                {
+                    Logger.Info<ShortcutManager>($"Found Steam installation: {candidate}");
+                    return candidate;
+                }
+            }
         }
 
-        // TODO: Linux support?
         Logger.Trace<ShortcutManager>("FindSteamInstallPath search completed - no installation found");
         return null;
     }
