@@ -32,6 +32,12 @@ public class AppPathResolver
     /// </returns>
     private static string ResolveBaseDirectory()
     {
+        // Linux: the executable folder may be a read-only AppImage mount, so data goes to $XDG_DATA_HOME (~/.local/share)
+        if (OperatingSystem.IsLinux())
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "XeniaManager");
+        }
+
         // Most accurate method of returning the directory where the executable is
         string? exePath = Path.GetDirectoryName(Environment.ProcessPath);
         if (!string.IsNullOrEmpty(exePath))

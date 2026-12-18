@@ -12,6 +12,15 @@ public class AppPathResolverTests
     [TearDown]
     public void TearDown() => AppPathResolver.SetBaseDirectory(_originalBase);
 
+    [Test, Platform("Linux")]
+    public void BaseDirectory_OnLinux_DefaultsToXdgDataFolder()
+    {
+        string dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg
+            ? xdg
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+        Assert.That(TestEnvironment.DefaultBaseDirectory, Is.EqualTo(Path.Combine(dataHome, "XeniaManager")));
+    }
+
     [Test]
     public void BaseDirectory_IsNotNullOrEmpty() => Assert.That(AppPathResolver.BaseDirectory(), Is.Not.Null.And.Not.Empty);
 

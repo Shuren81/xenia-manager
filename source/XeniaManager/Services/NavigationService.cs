@@ -152,7 +152,8 @@ public class NavigationService
     private static string? ResolveBigScreenPath()
     {
         // 1. Side-by-side deployment: XeniaManager.BigScreen.exe next to this app
-        string baseDirectory = AppPathResolver.BaseDirectory();
+        // Executable folder, not AppPathResolver.BaseDirectory() (on Linux that is the data folder)
+        string baseDirectory = Path.GetDirectoryName(Environment.ProcessPath) ?? AppPathResolver.BaseDirectory();
         string sideBySide = Path.Combine(baseDirectory, BigScreenExecutable);
         if (File.Exists(sideBySide))
         {
