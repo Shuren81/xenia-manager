@@ -39,6 +39,13 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 1. Prossimo: 5e Xenia Edge (non è in version.json: API GitHub di xenia-edge, asset `xenia_edge_linux.AppImage`).
 
+## Bug di Xenia Canary su Linux (dicembre 2026)
+
+- Fable II, Dante's Inferno, Dead Rising: crash all'avvio, `PhysicalHeap::AllocRange translated address … misaligned` (heap 0xE0000000 senza offset host su pagine da 4 KB). Segnalato in xenia-canary/xenia-canary#1386.
+- Saints Row, Saints Row 2, Banjo N&B, Bionic Commando, Diablo III, Terminator Salvation: `abort` all'uscita di un thread, causato da `-static-libgcc` nella CI Linux ufficiale (personality statica + `libgcc_s` di sistema).
+- Correzioni (provate) nel fork `Shuren81/xenia-canary`, branch `linux-fixes` (da `912a647`). Sorgente e build in `~/xenia-build/xenia-canary` (Clang 20; serve `VULKAN_SDK=~/xenia-build/fake-vulkan-sdk` perché lo `spirv-opt` di sistema non ha `--canonicalize-ids`). Binario corretto: `~/xenia-build/xenia_canary.fixed`.
+- Profilo Windows `E030000000D8EC45` (salvataggi Fable II/Saints Row) copiato nella versione Linux e impostato come `logged_profile_slot_0_xuid` in tutte le config.
+
 ## Posizione del maintainer upstream
 
 - Issue #598 (set 2026) chiusa *NOT_PLANNED*: il supporto Linux è "strictly through Proton/Wine" perché Xenia Manager si concentra sulle build Windows di Xenia.
