@@ -10,10 +10,10 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 - .NET SDK 10.0.405 in `~/.dotnet` (non nel PATH): `export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH`.
 - `dotnet build`: 0 errori, 0 avvisi. `dotnet test`: 1125 ok, 5 falliti, tutti per presupposti Windows nei test (backslash come separatore nei test path traversal Stfs/Zar, `\0` nei nomi file, NTFS, path di soli spazi), non bug Linux.
 - L'app parte su Linux fino al dialogo di benvenuto senza eccezioni.
-- Fase 1 fatta (non committata): su Linux `AppPathResolver.ResolveBaseDirectory` restituisce `~/.local/share/XeniaManager` (`$XDG_DATA_HOME`). `BaseDirectory()` quindi è la cartella **dati**, non quella dell'eseguibile: chi cerca file accanto all'exe deve usare `Path.GetDirectoryName(Environment.ProcessPath)` (già fatto in `NavigationService.ResolveBigScreenPath`; da fare in `ShortcutManager` ~302 startDir e `AppPaths.ManagerExecutable`, che su Linux con AppImage deve essere `$APPIMAGE`).
+- Fase 1 fatta (commit `f19baf17`): su Linux `AppPathResolver.ResolveBaseDirectory` restituisce `~/.local/share/XeniaManager` (`$XDG_DATA_HOME`). `BaseDirectory()` quindi è la cartella **dati**, non quella dell'eseguibile: chi cerca file accanto all'exe deve usare `Path.GetDirectoryName(Environment.ProcessPath)` (già fatto in `NavigationService.ResolveBigScreenPath`; da fare in `ShortcutManager` ~302 startDir e `AppPaths.ManagerExecutable`, che su Linux con AppImage deve essere `$APPIMAGE`).
 - I test usano `tests/XeniaManager.Tests/TestEnvironment.cs` (ModuleInitializer) per tenere i dati accanto ai binari di test, mai nel vero `~/.local/share/XeniaManager`.
 - Lanciare l'app con l'apphost `source/XeniaManager/bin/Debug/net10.0/XeniaManager` (serve `DOTNET_ROOT=~/.dotnet`).
-- **Xenia Canary AppImage (912a647) verificato:** con `portable.txt` accanto all'AppImage usa come storage root la cartella dell'AppImage (config `xenia-canary.config.toml`, `content/`, `cache*/`, `xenia.log` lì). Nessun flag necessario: il layout portable di upstream va bene. Gira senza problemi FUSE su Mint. Effetto collaterale: crea `xenia_canary-window.desktop` e un'icona in `$XDG_DATA_HOME/applications` e `icons`. Ignora SIGTERM (`timeout` non basta: chiuderlo con SIGKILL nei test).
+- **Xenia Canary AppImage (912a647) verificato:** con `portable.txt` accanto all'AppImage usa come storage root la cartella dell'AppImage (config `xenia-canary.config.toml`, `content/`, `cache*/`, `xenia.log` lì). Nessun flag necessario: il layout portable di upstream va bene. Gira senza problemi FUSE su Mint. Effetto collaterale: crea `xenia_canary-window.desktop` e un'icona in `$XDG_DATA_HOME/applications` e `icons`. Ignora SIGTERM (`timeout` non basta). Processi: il pid avviato diventa Xenia (`comm=AppRun`, exe nel mount `/tmp/.mount_xenia_*`); un figlio FUSE ha il nome `xenia_canary_linux.AppImage` e vive finché Xenia è aperto. `Process.Kill()` sul pid avviato è pulito; uccidere anche il processo FUSE lascia mount orfani (`fusermount3 -uz`).
 - L'utente ha già un `~/.local/share/Xenia` (Xenia nativo usato a novembre 2026): non toccarlo.
 
 ### Decisioni prese
@@ -21,8 +21,10 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 - Dati del manager su Linux in **`~/.local/share/XeniaManager`** (unico punto: `AppPathResolver.ResolveBaseDirectory`), mai accanto all'eseguibile (nell'AppImage è un mount read-only).
 
 ### Prossimi passi (piano a fasi)
-1. Fase 2: Canary Linux (URL `version.json` con `_windows.7z`→`_linux.AppImage`, niente estrazione, `File.SetUnixFileMode`), nomi eseguibili per OS, Wine/admin check saltati, Netplay/Mousehook nascosti.
-2. Fase 3: UI (solo Vulkan, `notepad`→`UseShellExecute`). Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
+- Fase 2 fatta e provata dall'utente nell'app (install, avvio di un gioco, check update, disinstallazione: tutto ok). Punti toccati: `ReleaseService.ToLinuxCanary` (URL), `ArchiveExtractor.InstallAppImage` (copia+chmod+rename atomico, punto unico per install/update/redownload), `XeniaPaths.Canary` (nome AppImage), `ProcessUtilities.GetProcessName` (nome con estensione su Linux), `ManagePage.axaml` (`{OnPlatform}` nasconde Netplay/Mousehook). Wine/admin/registro erano già gestiti da upstream.
+- Noto ma non fatto: l'"emulatore custom" ricava il nome della config dall'eseguibile (`GameItemViewModel` ~1029, `XeniaSettingsPageViewModel` ~193/356): con un'AppImage darebbe `xenia-canary-linux.config.toml`.
+
+1. Fase 3: UI (solo Vulkan, `notepad`→`UseShellExecute`). Fase 4: AppImage + job CI Linux. Fase 5: self-update, Edge, `.desktop`, Steam, BigScreen.
 
 ## Posizione del maintainer upstream
 
