@@ -41,7 +41,9 @@ Rispondi all'utente in italiano. Utente GitHub: `Shuren81`. Il fatto che il codi
 
 ## Xenia Canary (progetto separato)
 
-Le correzioni ai bug di Xenia Canary su Linux (crash di Fable II, Dante's Inferno, Dead Rising, Saints Row…) sono un progetto a parte in `../XeniaCanary-Linux` (fork `Shuren81/xenia-canary`, sorgente, build, binario corretto `xenia_canary.fixed`, PR xenia-canary/xenia-canary#1387 aperta e #1388 accettata): vedi il suo `CLAUDE.md`. Finché #1387 non entra in una release, l'AppImage ufficiale che il manager installa va in crash con quei giochi.
+Le correzioni ai bug di Xenia Canary su Linux (crash di Fable II, Dante's Inferno, Dead Rising, Saints Row…) sono un progetto a parte in `../XeniaCanary-Linux` (fork `Shuren81/xenia-canary`, sorgente, build, binario corretto `xenia_canary.fixed`): vedi il suo `CLAUDE.md`.
+
+Stato al 2026-12-24: la correzione dell'allineamento memoria è nella Canary ufficiale (PR #1385 di un altro autore, che ha sostituito la nostra #1387, chiusa come duplicato); accettate anche #1388 (libgcc) e #1389 (offset MMIO); aperta #1390 (config per gioco). La release `c8a920e` le contiene tutte tranne #1390; `c9e339c` e precedenti vanno in crash con quei giochi. **Da verificare:** i giochi non sono ancora stati provati con l'AppImage ufficiale `c8a920e`.
 
 - Profilo Windows `E030000000D8EC45` (salvataggi Fable II/Saints Row) copiato nella versione Linux del manager e impostato come `logged_profile_slot_0_xuid` in tutte le config (backup `.before-profile`, config Fable `.before-windows`).
 
